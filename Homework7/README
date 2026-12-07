@@ -1,0 +1,246 @@
+## Test files for all problems
+Screenshots uploaded to show the code running for all problems. 
+For the very long outputs, I attached a screenshot of the beginning and the end of the output.
+
+Problem 1:
+
+Write three separate programs, merge_sort.py, quick_sort.py and insertion_sort.py. 
+Each reads integers (one per line, possibly negative and possibly repeated) and 
+prints the input in its original order, followed by the values sorted in increasing order.
+
+## The Algorithm
+
+1) Insertion sort
+The list is split into a sorted part on the left and an unsorted part on the right. 
+Starting with the second value, each value is taken and inserted into the sorted part: 
+every larger value in the sorted part is shifted one place to the right, and the value 
+is dropped into the gap that is left. After the last value is inserted, the whole list is sorted.
+ 
+2) Merge sort
+Divide and conquer. The list is split in half, each half is sorted by calling merge sort 
+again, and then the two sorted halves are merged. The merge keeps one position in each
+half and always takes the smaller of the two front values, so the result is sorted. 
+A list with 0 or 1 values is already sorted, which is where the recursion stops. When two values
+are equal, the one from the left half is taken first (<=), so equal values keep their original order.
+ 
+3) Quick sort
+Also divide and conquer. One value, the pivot, is chosen and the list is partitioned around it: 
+all values smaller than the pivot are moved to its left and the others to its right. After this 
+the pivot is in its final place. Then quick sort is called again on the part to the left of the
+pivot and the part to the right of it. Pivot rule used: the middle element of the part being sorted. 
+I moved it to the end, partitioned the rest, and then swapped it into its place. I chose the middle 
+element because an already sorted list, which is the worst case for "first" or "last" pivots, is then
+handled well. Repeated values are fine: values equal to the pivot end up on its right side.
+
+## Code explanation
+
+All three programs share the same structure:
+read_values(text):  reads standard input and converts every non-blank line to an integer. 
+                   If a line is not an integer, or the input is empty, it raises ValueError with a message
+                   that says what is wrong.
+main block:      reads the input, prints "Original values:", then the sorted values. All errors are caught
+                   in one place, so the program prints "Error: <message>" and stops instead of crashing with a traceback.
+The sort functions:  insertion_sort, merge_sort or quick_sort. Each works on a copy of the list, 
+                     so the original order can still be printed. Explained in depth herebelow:
+
+Insertion sort 
+  "Start with the second value; the left part is the sorted part"
+      -> for i in range(1, len(data)): everything in data[0..i-1] is the sorted part, and data[i] is the value to insert.
+  "Take the value that has to be inserted"
+      -> current = data[i]
+  "Shift every larger value of the sorted part one place to the right"
+      -> while j >= 0 and data[j] > current:
+             data[j + 1] = data[j]
+             j -= 1
+         (j starts at i - 1 and moves left over the sorted part)
+  "Drop the value into the gap"
+      -> data[j + 1] = current
+ 
+Merge sort 
+  "A list of 0 or 1 values is already sorted" (where the recursion stops)
+      -> if len(values) <= 1: return list(values)
+  "Split the list in half"
+      -> middle = len(values) // 2, then values[:middle] and values[middle:]
+  "Sort each half by merge sort"
+      -> left = merge_sort(values[:middle])
+         right = merge_sort(values[middle:])
+  "Merge the two sorted halves"
+      -> return merge(left, right)
+  Inside merge: i and j are the positions in the left and right list.
+  "Always take the smaller front value"
+      -> if left[i] <= right[j]: take left[i], else take right[j]
+         (<= takes the left one on a tie, so equal values keep their order)
+  "When one list is used up, the rest of the other is already sorted"
+      -> result.extend(left[i:]) and result.extend(right[j:])
+ 
+Quick sort 
+  "Choose a pivot" (middle element)
+      -> the middle element is swapped with the last one, and then
+         pivot = data[high]
+  "Move values smaller than the pivot to its left"
+      -> for i in range(low, high): if data[i] < pivot, swap data[i] into
+         position 'boundary' and do boundary += 1. At every moment,
+         data[low..boundary-1] holds only values smaller than the pivot.
+  "Put the pivot between the smaller values and the rest"
+      -> swap data[boundary] and data[high]; the pivot is now at index
+         'boundary', its final place, and partition returns that index
+  "Sort the part on the left and the part on the right"
+      -> quick_sort_range(data, low, pivot_index - 1)
+         quick_sort_range(data, pivot_index + 1, high)
+  "0 or 1 values are already sorted"
+      -> the recursion only continues if low < high
+
+Problem 2:
+
+Write a program, radix_sort.py, that sorts non-negative integers into increasing order
+with least-significant-digit (LSD) radix sort. Each digit pass must use a stable sort
+that I write myself (counting sort). The program reads one integer per line from standard 
+input, prints them in the original order, and then prints them sorted.
+
+## The Algorithm
+
+Radix sort never compares two numbers with each other. It sorts the list by the LAST digit
+(units), then by the next digit (tens), then hundreds, and so on, up to the number of digits
+of the largest value. After the last pass, the list is sorted.
+ 
+Why each pass must be stable: a stable sort keeps values that have the same digit in the
+order they had before the pass. That order is what carries the earlier passes' work forward.
+If a pass could reorder values with equal digits, the sorting done by the previous (less significant)
+digits would be lost, and the final list would not be sorted.
+ 
+Values with fewer digits than the largest one simply have a 0 in their higher positions,
+so they need no special handling.
+
+## Code explanation
+
+read_values(text)   converts every non-blank line to an integer. It raises ValueError, 
+                    with a message that says what is wrong, if a line is not an integer, 
+                    if a number is negative, or if the input is empty. The main block catches it
+                    and prints "Error: <message>" and stops, with no traceback.
+ 
+counting_sort_by_digit(values, place, base)
+                    A stable counting sort by ONE digit. The digit is (value // place) % base, 
+                    where place is 1 for the units, 10 for the tens, 100 for the hundreds, etc.
+                    Step 1: count how many values have each digit (a list of base counters).
+                    "Do one pass per digit of the largest value, starting with the units"
+                     -> place = 1, then while largest // place > 0: ... place *= BASE
+                    (the loop stops when the largest value has no digit at that place)
+                    "Sort the list by the current digit with a stable sort" -> values
+                    = counting_sort_by_digit(values, place, BASE)
+                    "Find the digit of a value at this place" -> (value // place) % base
+                    Counting sort, step 1 "count the values of each digit" -> counts[digit] += 1
+
+                    Step 2: turn the counts into running totals. Then counts[d] is the position
+                    just after the block of values with digit d in the output.
+                     
+                    Step 3: go through the values from the LAST to the first. For each value,
+                    subtract 1 from its digit's counter and put the value in that slot. Because each
+                    value takes the last free slot of its block, and the last value goes first, 
+                    values with equal digits keep their original order. That is what makes the sort
+                    stable.
+ 
+radix_sort(values)  finds the largest value (with max(); this is used only to know how many passes
+                    are needed, not to sort) and calls counting_sort_by_digit once for each of its
+                    digits, with place = 1, 10, 100, ... The result of each pass is the input of the next.
+
+Problem 3:
+
+There are n men and n women. Every man ranks all n women, and every woman ranks all n men. The program 
+must pair each man with exactly one woman so that the matching is STABLE: there is no man M and woman W,
+not paired with each other, such that M prefers W to his partner AND W prefers M to her partner. 
+The program reads the preferences from standard input, prints the input, and then prints one couple
+per line ("<man> <woman>") in the same order the women appear in the input. If the input is invalid,
+it prints an error message that says what is wrong and stops, with no traceback.
+
+## The Algorithm
+
+Everyone starts unmatched. While some man is unmatched, he proposes to the highest-ranked woman on his
+list that he has not asked yet. She then does one of three things:
+ 
+  - if she is unmatched, she accepts;
+  - if she is matched but prefers the new man to her current partner, she leaves the current partner
+    (who becomes unmatched again) and accepts the new man;
+  - otherwise she rejects the new man, who stays unmatched and will try his next choice.
+ 
+When no unmatched man is left, the matching is final.
+ 
+Why it always finishes: a man never asks the same woman twice, so there are at most n * n proposals in total.
+A free man can never run out of women to ask, because a woman who has received a proposal never becomes 
+free again (she only trades up), so if he had asked everyone, all n women would be matched to other men, 
+which is impossible with n men.
+ 
+Why the final matching is stable: suppose man M and woman W are not paired with each other but M prefers W to
+his partner. Since M proposes in order of preference, M must have proposed to W before he reached his current
+partner. W then either rejected M or later dropped him, and in both cases it was because she had, or got, a partner
+she prefers to M. A woman's partners only get better over time, so at the end she still prefers her partner to M. 
+So W does not prefer M, and the pair (M, W) is not unstable. This holds for every pair, so the matching is stable.
+
+## Code explanation
+
+ get_n(lines)        Reads n from the first line and checks that it is a positive integer and that there are exactly 2n person
+                     lines after it. It raises ValueError with a message saying what is wrong.
+ 
+  parse_people(lines, n)
+                      Splits each line into words: the first word is the person, the rest is his or her preference list. 
+                      The first n lines are the men, the next n are the women. It checks that no name repeats among the 
+                      men or among the women, and that every list has exactly the n people of the other group, each once. 
+                      It returns the men, the women, and two dictionaries of preferences.
+ 
+stable_matching(men, women, men_prefs, women_prefs)
+                      The Gale-Shapley algorithm itself.
+ 
+main block          Reads standard input, calls the functions above, and prints the input and the couples. All validation
+                    errors are raised as ValueError and caught in one place, which prints "Error: <message>" and stops.
+
+men_prefs     dict: man -> list of women, best first. The man goes through his list in order.
+women_prefs   dict: woman -> list of men, best first. Used only to build the rank table.
+rank          dict of dicts: rank[woman][man] = position of that man in her list (0 is best). It lets a woman
+              compare two men by comparing two numbers, instead of searching her list each time.
+              Searching would make the 1000-couple file slow.
+next_choice   dict: man -> position in his list of the next woman to ask. It starts at 0 and goes up by 1 after 
+              each proposal, so a man never proposes to the same woman twice.
+partner       dict: woman -> the man she is currently matched with. A woman who is not in it is unmatched.
+free_men      a list used as a stack of the unmatched men. A man is taken from it to propose; a rejected or 
+              dropped man is put back. The loop ends when it is empty.
+women         list of the women in input order, used to print the couples in the required order.
+ 
+The order in which free men are picked does not change the final result, as stated in the assignment. I checked this
+on the small example by reversing the order.
+ 
+Issues that occured:
+The 100-couple and 1000-couple files failed with "a name appears more than once as a person". The cause was that the
+files contain similar to name to some men with some women. My first version stored everyone in one dictionary keyed
+by name, so the names collided. The fix was to keep two separate dictionaries (men_prefs and women_prefs) and to
+check for repeated names within the men and within the women separately. After that the files ran correctly. 
+
+## How to run the code
+From the folder with the files (on Windows, use py instead of python3 if python3 is not recognized):
+
+For Problem 1:
+py Merge_sort.py < small1.txt 
+py Quick_sort.py < small1.txt
+py Insertion_sort.py < small1.txt
+
+(same run for medium1.txt and large1.txt)
+I made sure some of the files contained negative numbers and duplicates.
+
+For Problem 2:
+py Radix_sort.py < small.txt 
+py Radix_sort.py < medium.txt 
+py Radix_sort.py < large.txt 
+
+For Problem 3:
+py Stable_matching.py < marraige_ten.txt
+py Stable_matching.py < marriage_hundred.txt
+py Stable_matching.py < marraige_thousand.txt
+
+NB: The files on blackboard were written marraige and marriage; so i kept the same exactly.
+
+ 
+
+
+
+
+
+
+
