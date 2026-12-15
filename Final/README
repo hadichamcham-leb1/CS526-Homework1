@@ -66,7 +66,7 @@ calculating the resulting water level.
 The data structure: I used a priority queue implemented with Python's heapq module. The purpose of the priority queue is to ensure that the largest 
 available crack is always selected for repair. Since Python's heapq implements a min-heap, I negate the priority value when inserting elements. 
 This allows the heap to behave as a max-heap, placing the crack with the highest original priority at its root. Each heap entry contains: 
-Negative priority , Initial crack size and Appearance time
+Negative priority , Initial crack size and Appearance time.
 This structure allows the program to efficiently insert new cracks and extract the crack with the highest priority.
 
 The algorithm follows a greedy approach: at every time unit, repair the largest crack currently available. The reasoning is that larger cracks
