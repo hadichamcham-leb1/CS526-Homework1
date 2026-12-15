@@ -1,0 +1,232 @@
+## Test files for all problems
+Screenshots uploaded to show the code running for all problems. All input files on Blackboard have been tested.
+For the very long outputs, I attached a screenshot of the beginning and the end of the output.
+
+Problem 1:
+
+## Overview
+
+The mountain is an m x n grid of altitudes. I can start on any cell and move to any of the up to 8 touching cells 
+(horizontal, vertical, diagonal), but each step must go to a strictly lower altitude. The output is the length of
+the longest such path, counted in moves (so a path through 10 cells has length 9)
+
+## The Algorithm
+
+1) Model the grid as a graph. Each cell is a vertex. I draw an arrow from a cell to each neighbor that is strictly lower.
+A path down the mountain is a path along these arrows.
+
+2) The graph has no cycles. Every arrow goes strictly downhill, so I can never return to a cell I have left. A directed graph
+with no cycles is a DAG. This is what makes dynamic programming possible, because the cells can be put in a line so that every 
+arrow points the same way.
+
+3) The linear arrangement. Sorting the cells by altitude gives that line. If I process the cells from the lowest altitude to the 
+highest, then whenever I reach a cell, every lower neighbor has already been processed. Cells with equal altitude cannot step to
+each other, so their relative order does not matter.
+
+4) The dynamic programming table. I keep a second table dp, the same size as the grid, where dp[r][c] is the number of cells on the 
+longest run that starts at cell (r, c).
+
+Starting value: 1 (the cell alone), which is correct for a cell with no lower neighbor.
+Rule: dp[r][c] = 1 + max(dp of all strictly lower neighbors), or just 1 if there are none.
+
+Because the lower neighbors were processed earlier, their values are already stored, so nothing is ever recalculated. 
+
+## Code explanation
+
+1) Reading input: I read everything at once with sys.stdin.read().split(), then take m, n and the m * n altitudes, which I cut into rows.
+This is much faster than calling input() a million times. 
+
+2) Cells list: I build a list of (altitude, row, column) tuples by looping over every row and column, then sort it with cells.sort(), 
+which sorts by altitude first.
+
+3) Neighbors: two offset lists, row_moves and col_moves, describe the 8 directions, so I do not write the same code eight times.
+
+4) Edges of the grid: before reading a neighbor I check 0 <= nr < m and 0 <= nc < n. This check comes first, because a negative index 
+in Python would silently read from the other end of the list instead of raising an error.
+
+5) Lower neighbors only: the neighbor counts only if its altitude (from grid) is strictly lower than the current cell. The path length is 
+then read from dp.
+
+More explanation in the python file itself.
+
+Problem 2:
+
+## Overview
+
+Cracks appear in the dam at given times, and each unfixed crack grows by 1 every time unit. I can fix one crack per time unit. In every time 
+unit the village water level changes by the total size of the unfixed cracks minus the drain amount (never going below zero). If the water reaches 
+or exceeds the threshold, the village floods. The program prints either "FLOOD", the time unit and the water level, or SAFE and the highest 
+water level reached.
+
+## The Algorithm
+
+The program uses a greedy algorithm and a max-priority queue to determine which crack should be repaired at each time unit, while efficiently 
+calculating the resulting water level.
+
+The data structure: I used a priority queue implemented with Python's heapq module. The purpose of the priority queue is to ensure that the largest 
+available crack is always selected for repair. Since Python's heapq implements a min-heap, I negate the priority value when inserting elements. 
+This allows the heap to behave as a max-heap, placing the crack with the highest original priority at its root. Each heap entry contains: 
+Negative priority , Initial crack size and Appearance time
+This structure allows the program to efficiently insert new cracks and extract the crack with the highest priority.
+
+The algorithm follows a greedy approach: at every time unit, repair the largest crack currently available. The reasoning is that larger cracks
+contribute more water than smaller cracks. Repairing the largest crack first removes the greatest possible contribution from the remaining cracks.
+Furthermore, all cracks grow at the same rate (one unit per time unit). Therefore, the relative size difference between two cracks that are both
+available remains unchanged. If a smaller crack were repaired while a larger available crack remained unfixed, their repair order could be exchanged 
+without increasing the total water contribution. This supports the greedy choice of always repairing the largest available crack.
+The simulation follows the order specified in the problem.
+
+## Optimization techniques
+
+Two important optimizations avoid unnecessary calculations.
+
+1) Instead of increasing the size of every crack individually at the end of each time unit, I maintain a priority value:
+priority = initial_size - appearance_time
+At any current time t, the crack's current size is:
+current_size = priority + t
+
+Because all available cracks are evaluated at the same current time, comparing their priority values is equivalent to comparing their current sizes.
+This means the program does not need to update every crack in the heap after each time unit.
+When a crack is extracted for repair, its current size is calculated using the formula above and subtracted from the running total.
+
+2) Skipping empty time intervals
+The appearance times can be very large. Simulating every time unit when no cracks are available would be inefficient.
+Therefore, whenever the priority queue is empty but future cracks remain, the program jumps directly to the next crack's appearance time.
+During this interval, there are no cracks contributing water, so the water level changes only through drainage.
+The water level is updated using:
+water_level = max(0, water_level - gap * drain)
+where gap is the number of skipped time units.
+This avoids potentially billions of unnecessary iterations.
+
+## Code explanation
+
+1) Reading input: everything is read at once with sys.stdin.read().split() and cut into a list of appearance times and a list of initial sizes.
+This is much faster than a million calls to input().
+
+2) Heap: heapq.heappush and heapq.heappop on the negative priority. 
+Several cracks at the same time: an inner while loop adds every crack whose appearance time equals the current time.
+
+3) Main simulation loop:
+The program processes the simulation one time unit at a time.
+At each time unit:
+New cracks appearing at that time are added to the Max-Heap.
+If the heap is not empty, the largest crack is removed and fixed.
+The total size of all remaining cracks is used to calculate the water increase after drainage.
+The water level is updated, with a minimum value of zero.
+All remaining cracks grow by one unit. Instead of updating every crack individually, the program adds the number of remaining cracks to 
+the total crack size.
+The program also tracks the maximum water level reached during the simulation and checks whether the flooding threshold has been reached.
+
+4) Large numbers: Python integers do not overflow, so the total crack size and the water level can be as big as they need to be.
+
+More explanation in the python file itself.
+
+Problem 3:
+
+## Overview
+
+The objective of this problem is to connect all park sites using trails while minimizing the total paving cost.
+This problem is modeled as a Minimum Spanning Tree (MST) problem. Each site represents a vertex, and each trail connecting two sites represents
+an edge with a cost (weight).
+The program implements Kruskal's Algorithm to find the minimum spanning tree. It selects trails in increasing order of cost while ensuring that
+no cycles are created.
+If all sites cannot be connected, the program outputs Cannot connect all sites.
+
+## The Algorithm
+
+The Union-Find data structure keeps track of which sites belong to the same connected component. 
+It uses two lists:
+parent: Stores the parent of each site. Initially, every site is its own parent.
+rank: Stores an estimate of the height of each tree, helping keep the structure balanced.
+Two operations are implemented:
+Find: Identifies the root (representative) of the component containing a site.
+Union: Combines two different components into one. If both sites already have the same root, the union is rejected because the trail would create a cycle.
+
+Kruskal's Algorithm:The program follows a greedy approach by always considering the cheapest available trail first.
+The main steps are:
+1) Read all site names and assign each one a unique integer index.
+2) Initialize the Union-Find structure, with every site initially belonging to its own component.
+3) Read all trails and store them in a list.
+4) Sort the trails by increasing cost.
+5) Examine the sorted trails one by one:
+  - Use Find to identify the components of the two endpoints.
+  - If the endpoints belong to different components, accept the trail and combine the components using Union.
+  - If they already belong to the same component, reject the trail because it would create a cycle.
+
+6) Stop once exactly n - 1 trails have been accepted, where n represents the number of sites.
+
+7) Print the accepted trails and their total cost. If fewer than n - 1 trails were accepted, the graph is disconnected and all sites cannot be connected.
+A spanning tree connecting n vertices always contains exactly n - 1 edges.
+
+## Optimization techniques
+
+1) Path compression is implemented in the Find operation.
+When finding the root of a site, its parent is updated directly to the root. This flattens the tree and makes subsequent Find operations faster.
+
+2) Union by rank keeps the Union-Find trees relatively shallow.
+When combining two components, the root of the shorter tree becomes a child of the root of the taller tree. If both trees have equal rank, one
+root is selected and its rank is increased by one.
+
+These two optimizations make Union-Find operations extremely efficient.
+
+## Code explanation
+
+The implementation combines a sorted list of trails with a Union-Find (Disjoint Set Union) data structure to efficiently manage connected 
+components and prevent cycles.
+
+1) Reading and storing the input: 
+The program first reads the site names and assigns each site a unique integer index using a dictionary.
+All trails are then read and stored in a list of tuples containing the two site names and their corresponding cost: (site1, site2, cost)
+The use of a dictionary allows the program to translate site names into integer indices when performing Union-Find operations.
+
+2) Union-Find Implementation
+A Union-Find class is implemented to keep track of the connected components.
+The class maintains two lists:
+parent: Stores the parent of each site. Initially, every site is its own parent.
+rank: Stores an estimate of the height of each tree, helping maintain a balanced structure.
+The class implements two main methods:
+find(x): Identifies the root (representative) of the component containing a site. It uses path compression to make future operations faster.
+union(x, y): Combines two different components using union by rank. If both sites already belong to the same component, the operation
+is rejected because connecting them would create a cycle.
+The union() method returns True when two components are successfully merged and False when they are already connected.
+
+3) Sorting the Trails
+Before running Kruskal's Algorithm, all trails are sorted in ascending order of cost using Python's built-in sort() method.
+The program uses a lambda function to sort based on the third element of each tuple, which represents the trail cost.
+This ensures that the algorithm always considers the cheapest available trail first.
+
+4) Main Kruskal Algorithm
+After sorting the trails, the program examines them one by one, starting with the lowest cost.
+For each trail:
+The two site names are converted into their corresponding integer indices using the dictionary.
+The union() method checks whether the two sites belong to different connected components.
+If they belong to different components, the trail is accepted, the components are merged, and its cost is added to the total cost.
+If they already belong to the same component, the trail is rejected because it would create a cycle.
+The program stores all accepted trails in a separate list, preserving the order in which Kruskal's Algorithm selected them.
+
+5) Early Termination
+A Minimum Spanning Tree connecting V sites requires exactly V - 1 trails.
+The program tracks the number of accepted trails and stops processing once this target is reached.
+This avoids examining unnecessary trails after all sites have been connected.
+
+6. Termination and Output
+After processing the trails, the program checks whether the number of accepted trails equals n - 1.
+If the target has been reached, the program prints the accepted trails in their selection order, followed by the total paving cost.
+If fewer than n - 1 trails have been accepted, the graph is disconnected and the program prints:
+Cannot connect all sites
+The implementation also handles the special case of a single site, which requires no trails and has a total cost of zero.
+
+## ## How to run the code
+From the folder with the files (on Windows, use py instead of python3 if python3 is not recognized):
+
+For Problem 1:
+py ski.py < ski_input1.txt (all the way to ski_input8.txt)
+
+For Problem 2:
+py flood.py < flood_1.txt (all the way to flood_12.txt)
+
+For Problem 3:
+py kruskal.py < park_input1.txt (all the way to park_input8.txt)
+
+
+
